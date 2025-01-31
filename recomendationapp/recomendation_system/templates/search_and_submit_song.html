@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Search and Submit Songs</title>
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const searchInput = document.getElementById('search-bar');
+            const suggestionsBox = document.getElementById('suggestions');
+
+            // Handle live search suggestions
+            searchInput.addEventListener('input', async () => {
+                const query = searchInput.value.trim();
+                if (query) {
+                    try {
+                        const response = await fetch(`?query=${encodeURIComponent(query)}`, { 
+                            headers: { 'x-requested-with': 'XMLHttpRequest' } 
+                        });
+                        if (response.ok) {
+                            const results = await response.json();
+                            suggestionsBox.innerHTML = results.map(song =>
+                                `<div class="suggestion" data-name="${song.track_name}">
+                                    ${song.track_name} by ${song.track_artist}
+                                </div>`
+                            ).join('');
+                        } else {
+                            console.error('Failed to fetch suggestions.');
+                        }
+                    } catch (error) {
+                        console.error('Error fetching suggestions:', error);
+                    }
+                } else {
+                    suggestionsBox.innerHTML = '';
+                }
+            });
+
+            // Handle suggestion click to submit form
+            suggestionsBox.addEventListener('click', (e) => {
+                if (e.target.classList.contains('suggestion')) {
+                    const songName = e.target.dataset.name;  // Get the song name from the clicked suggestion
+                    document.getElementById('song-name').value = songName;  // Set it into the hidden field
+                    document.getElementById('song-form').submit();  // Submit the form
+                }
+            });
+        });
+    </script>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 20px;
+            padding: 0;
+        }
+        h1 {
+            text-align: center;
+        }
+        form {
+            position: relative;
+            max-width: 500px;
+            margin: 0 auto;
+        }
+        #search-bar {
+            width: 100%;
+            padding: 10px;
+            font-size: 16px;
+        }
+        .suggestions {
+            border: 1px solid #ccc;
+            max-height: 200px;
+            overflow-y: auto;
+            position: absolute;
+            background: white;
+            width: 100%;
+            z-index: 1000;
+        }
+        .suggestion {
+            padding: 8px;
+            cursor: pointer;
+        }
+        .suggestion:hover {
+            background-color: #f0f0f0;
+        }
+    </style>
+</head>
+<body>
+    <h1>Search and Submit Songs</h1>
+    <form method="post" id="song-form">
+        {% csrf_token %}
+        <!-- Hidden input to store the selected song name -->
+        <input type="hidden" name="track_name" id="song-name">
+        <input type="text" id="search-bar" placeholder="Search for a song..." autocomplete="off">
+        <div class="suggestions" id="suggestions"></div>
+    </form>
+</body>
+</html>
